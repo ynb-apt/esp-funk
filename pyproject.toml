@@ -42,7 +42,7 @@ esp-funk = "esp_funk.__main__:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.9"]
-build = ["pyinstaller>=6.11", "pillow>=11"]
+build = ["pyinstaller>=6.11"]
 
 [tool.setuptools]
 packages = ["esp_funk"]

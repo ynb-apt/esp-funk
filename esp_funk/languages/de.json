@@ -138,7 +138,7 @@
   "Continue (space bar)": "Weiter (Leertaste)",
   "Ready to connect": "Bereit zum Verbinden",
   "No board found": "Kein Board gefunden",
-  "Plug in your ESP32 with a data cable. It will then show up here by itself.": "Steck deinen ESP32 mit einem Datenkabel an. Er taucht dann hier von selbst auf.",
+  "Plug in your ESP32 with a data cable. It shows up here by itself.": "Steck deinen ESP32 mit einem Datenkabel an. Er taucht dann hier von selbst auf.",
   "Connect {name}": "{name} verbinden",
   "The connection to the board was lost. Is the cable still plugged in?": "Die Verbindung zum Board ist abgerissen. Steckt das Kabel noch fest?",
   "No ESP-SDR firmware found. Is it on the board, and is the cable in the right USB port?": "Keine ESP-SDR-Firmware gefunden. Ist sie schon auf dem Board, und steckt das Kabel im richtigen USB-Port?",

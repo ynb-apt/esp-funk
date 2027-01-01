@@ -261,7 +261,7 @@ class StartPage(QtWidgets.QWidget):
     def show_state(self, boards, error="", busy="", log="", offer_flash=False):
         self.head.setText(busy or (tr("Ready to connect") if boards else tr("No board found")))
         self.text.setText(log if busy else "" if boards else
-                          tr("Plug in your ESP32 with a data cable. It will then show up here by itself."))
+                          tr("Plug in your ESP32 with a data cable. It shows up here by itself."))
         self.text.setVisible(bool(self.text.text()))
         self.error.setText(error)
         self.error.setVisible(bool(error) and not busy)
