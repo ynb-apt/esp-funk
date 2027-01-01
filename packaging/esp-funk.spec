@@ -33,8 +33,8 @@ a = Analysis(
               "PySide6.QtQuick", "PySide6.QtPdf"],
 )
 # Parts of Qt that nobody needs here: the keyboard on the screen, output without a desktop, and players for video files
-# (Qt's sound output works without them)
-SPARE = re.compile(r"virtualkeyboard|Qt6?(Qml|Quick|Pdf|EglFS|FFmpeg)|egldeviceintegrations|plugins.multimedia|opengl32sw|lib(va|va-drm|va-x11|gbm)\.so"
+# (Qt's sound output works without them, but needs libva and libva-drm to start at all)
+SPARE = re.compile(r"virtualkeyboard|Qt6?(Qml|Quick|Pdf|EglFS|FFmpeg)|egldeviceintegrations|plugins.multimedia|opengl32sw|lib(va-x11|gbm)\.so"
                    r"|libq(eglfs|linuxfb|minimalegl|vnc|vkkhr|gtk3)|(^|[/\\])(lib)?(av(codec|format|util)|sw(scale|resample))[.-]"
                    r"|lib(gtk|gdk|atk|atspi|cairo|pango|cloudproviders|epoxy|thai|datrie|fribidi)", re.IGNORECASE)
 a.binaries = [b for b in a.binaries if not SPARE.search(b[0])]

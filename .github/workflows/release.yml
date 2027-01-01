@@ -39,7 +39,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q xvfb desktop-file-utils fonts-noto-core libegl1 libgl1 libopengl0 libxkbcommon0 \
-            libxkbcommon-x11-0 libdbus-1-3 libfontconfig1 libpulse0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
+            libxkbcommon-x11-0 libdbus-1-3 libfontconfig1 libpulse0 libva-drm2 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 \
             libwayland-client0 libwayland-cursor0 libwayland-egl1
       - run: uv sync --locked --no-dev --group build
@@ -113,7 +113,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: sudo apt-get update -q && sudo apt-get install -y -q libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libpulse0 fonts-noto-core
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libpulse0 libva-drm2 fonts-noto-core
       - run: uv build
       - name: Install and test
         run: |

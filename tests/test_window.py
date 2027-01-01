@@ -374,6 +374,8 @@ def test_picture_table_and_menu_entry(demo, until, tmp_path):
     assert next(folder.glob("*.png")).stat().st_size > 10_000
     lines = next(folder.glob("*.csv")).read_text("utf-8-sig").splitlines()
     assert lines[0].startswith("Frequency (MHz),") and len(lines) == 1025 and "," in lines[1]
+    if not w.start_command:                                 # on Windows and macOS the installer does that
+        return
     w.set_menu_entry(True)
     assert "start.sh" in w.menu_entry.read_text("utf-8") and next(tmp_path.glob("icons/**/esp-funk.svg")).stat().st_size
     w.set_menu_entry(False)

@@ -11,7 +11,13 @@ def main():
     if sys.argv[1:2] == ["flash"]:
         from .flash import main as run
         sys.exit(run(sys.argv[2:]))
-    from .app import main as run
+    try:
+        from .app import main as run
+    except ImportError as e:
+        if sys.platform == "linux" and ".so" in str(e):     # happens with pip on a system without a full desktop
+            sys.exit(f"A library of the system is missing: {e}\nOn Debian, Ubuntu and Mint this helps:\n"
+                     "sudo apt install libva-drm2 libegl1 libgl1 libpulse0 libxkbcommon0 libxcb-cursor0")
+        raise
     sys.exit(run(sys.argv[1:]))
 
 

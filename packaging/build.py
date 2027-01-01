@@ -30,6 +30,10 @@ SHA256 = {
     RUNTIME.format("x86_64"): "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d",
     RUNTIME.format("aarch64"): "00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444",
 }
+# What every Linux with a desktop has. Anything else must be in the package
+SYSTEM = {"ld-linux-x86-64.so.2", "ld-linux-aarch64.so.1", "libc.so.6", "libdl.so.2", "libm.so.6", "libpthread.so.0",
+          "libresolv.so.2", "librt.so.1", "libEGL.so.1", "libGL.so.1", "libdrm.so.2", "libxcb.so.1",
+          "libwayland-client.so.0", "libwayland-cursor.so.0", "libwayland-egl.so.1"}
 
 
 def run(*command, **kw):
@@ -58,11 +62,29 @@ def program():
         done = subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--distpath", BUILD / "package",
                                "--workpath", BUILD / "work", ROOT / "packaging" / "esp-funk.spec"], cwd=ROOT, stdout=f, stderr=f)
     text = log.read_text("utf-8", "replace")
-    missing = [x for x in text.splitlines() if "could not resolve" in x]
-    if done.returncode or missing:
-        print("\n".join(missing) or text[-5000:])
-        sys.exit("PyInstaller did not find everything" if missing else "PyInstaller failed")
-    return BUILD / "package" / "esp-funk"
+    if done.returncode:
+        sys.exit(f"{text[-5000:]}\nPyInstaller failed")
+    folder = BUILD / "package" / "esp-funk"
+    if sys.platform == "linux":
+        missing = needed_by(folder) - SYSTEM
+    else:
+        missing = {x for x in text.splitlines() if "could not resolve" in x}
+    if missing:
+        sys.exit("The package is not complete, it lacks:\n" + "\n".join(sorted(missing)))
+    return folder
+
+
+def needed_by(folder):
+    """Libraries that the programs in the folder need, but that are not in it."""
+    names, programs = set(), []
+    for path in folder.rglob("*"):
+        names.add(path.name)
+        if path.is_file() and not path.is_symlink():
+            with open(path, "rb") as f:
+                if f.read(4) == b"\x7fELF":
+                    programs.append(path)
+    text = subprocess.run(["objdump", "-p", *programs], check=True, capture_output=True, text=True).stdout
+    return set(re.findall(r"^\s+NEEDED\s+(\S+)", text, re.M)) - names
 
 
 def windows(folder):
@@ -151,7 +173,7 @@ Version: {VERSION}
 Architecture: {arch}
 Maintainer: ynb-apt <238906946+ynb-apt@users.noreply.github.com>
 Installed-Size: {size}
-Depends: libc6 (>= {libc}), libegl1, libgl1, libxcb1, libwayland-client0, libwayland-cursor0, libwayland-egl1
+Depends: libc6 (>= {libc}), libdrm2, libegl1, libgl1, libxcb1, libwayland-client0, libwayland-cursor0, libwayland-egl1
 Recommends: fonts-noto-core | fonts-dejavu-core, xdg-utils
 Section: hamradio
 Priority: optional

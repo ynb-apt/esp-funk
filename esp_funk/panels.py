@@ -99,7 +99,7 @@ class DiscoverPage(Page):
         self.practice = QtWidgets.QWidget()
         box = QtWidgets.QVBoxLayout(self.practice)
         box.setContentsMargins(0, 0, 0, 10)
-        head = label(tr("Artificial transmitters in practice mode"))
+        head = label(tr("Artificial transmitters in practice mode"), wrap=True)
         head.setStyleSheet("font-weight: 600; font-size: 15px;")
         box.addWidget(head)
         for station in scene.stations():
@@ -111,7 +111,7 @@ class DiscoverPage(Page):
         self.box.addWidget(label(tr("What there is between 1.85 and 2.8 GHz, and how to find it."), "soft", wrap=True))
         for tip in bands.tips():
             self.box.addSpacing(6)
-            head = label(tip.title)
+            head = label(tip.title, wrap=True)
             head.setStyleSheet("font-weight: 600; font-size: 15px;")
             self.box.addWidget(head)
             self.box.addWidget(label(tip.text, "soft", wrap=True))
