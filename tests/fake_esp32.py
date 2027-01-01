@@ -20,6 +20,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from esp_funk.dsp import look_spectra  # noqa: E402
 from esp_funk.scene import Scene  # noqa: E402
 
+if sys.platform == "darwin":                                # a pseudo terminal has no speed there, unlike a real port
+    from serial.serialposix import PlatformSpecific
+    PlatformSpecific._set_special_baudrate = lambda self, baudrate: None
+
 RATES = {0: 80e6, 1: 40e6, 6: 16e6}
 CAPS = "CAPS VERSION GPIO SPEC SPECN SPECCAPS SPECSTAT DCT RXLIMITS RX40 RX16 GAIN HWAGC IQ8 CAPPHASE"
 OFF_PHASE = 770e-6                       # without CAPPHASE a real C3 starts here within the millisecond
@@ -129,7 +133,8 @@ class FakeEsp32:
         start += self.rng.integers(1000) / 1e6 if self.phase is None else self.phase
         data = self._pack(self.scene.looks(self.lo_hz(), RATES[code], [start], n)[0] + 0.05, 8, 128)
         planned = self.born + start + n / RATES[code] + LATENCY + 0.012
-        time.sleep(max(0, planned - time.perf_counter()))
+        while (rest := planned - time.perf_counter()) > 0:  # sleeping is inexact, on GitHub's Macs by more than 20 ms
+            time.sleep(0 if rest < 3e-3 or sys.platform == "darwin" else rest - 3e-3)
         late = time.perf_counter() - planned
         if late > 0.3e-3:       # This computer was busy. A real board is on time, so make it late enough to be noticed.
             time.sleep(max(0, 4e-3 - late))
