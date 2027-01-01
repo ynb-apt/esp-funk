@@ -10,7 +10,7 @@ if not found:
     sys.exit(f"CHANGELOG.md has no section about {version}")
 page = "https://github.com/ynb-apt/esp-funk"
 picture = f"https://raw.githubusercontent.com/ynb-apt/esp-funk/v{version}/docs/screenshots/panorama.png"
-print(f"""<p align="center"><img src="{picture}" width="720" alt="ESP-Funk"></p>
+text = f"""<p align="center"><img src="{picture}" width="720" alt="ESP-Funk"></p>
 
 {found[1].strip()}
 
@@ -29,4 +29,5 @@ The packages are not signed with a paid certificate, so Windows and macOS warn a
 ynb-apt/esp-funk` proves it.
 
 **Kein Board zur Hand?** Der Übungsmodus funktioniert ohne Hardware. Die App spricht auch Deutsch, siehe
-[README auf Deutsch]({page}/blob/main/README.de.md).""")
+[README auf Deutsch]({page}/blob/main/README.de.md)."""
+print(re.sub(r"(?<!\n)\n *(?=[^\s|#-])", " ", text))          # on a release page every line break would be visible
