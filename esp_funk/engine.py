@@ -37,6 +37,7 @@ class DemoSource:
     ppm = took = 0.0
     lost = 0
     ceiling = 1.0
+    narrow = False
 
     def __init__(self):
         self.name = self.chip = tr("Practice mode")
@@ -128,6 +129,7 @@ class FileSource:
     ppm = 0.0
     lost = 0
     ceiling = 1.0
+    narrow = False
 
     def __init__(self, path):
         self.wav, self.rate, self.center = open_iq(path)
@@ -297,6 +299,7 @@ class Engine:
         self.lost = 0
         self.gain = 60
         self.overload = False
+        self.strong = None                                  # settings that need headroom although the gain is set by hand
         self.recorders = {}
         self.source = None
         self.center = settings.center
@@ -564,7 +567,7 @@ class Engine:
     # ---- Stream ----------------------------------------------------------------------------
     def _listen(self, radio):
         s, src = self.settings, self.source
-        self.center = src.start_iq(s.center, s.iq_rate, self.gain, s.gain is None)
+        self.center = src.start_iq(s.center, s.iq_rate, self.gain, s.gain is None or self.strong == (radio, s.gain))
         rate = getattr(src, "rate", s.iq_rate)
         spec, key, demod, morse = Spectrum(4096), None, None, MorseDecoder()
         history, floor = np.empty(0, np.complex64), None
@@ -588,6 +591,9 @@ class Engine:
                 loudest = float(db(np.mean(history.real**2 + history.imag**2) / src.ceiling**2))
                 history = history[:0]
                 if self._auto(loudest):
+                    break
+                if self.overload and src.narrow:            # even at this gain too strong for 8 bits without headroom
+                    self.strong = radio, s.gain
                     break
             offset = max(-0.48 * rate, min(0.48 * rate, s.tune - self.center))
             want = (s.mode, s.bandwidth, offset, s.agc, s.blank, s.denoise)

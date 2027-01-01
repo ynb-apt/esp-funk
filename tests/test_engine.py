@@ -1,4 +1,6 @@
 """The receiver thread: all views with simulated boards, recording, playback, automatic gain."""
+import os
+import sys
 from contextlib import contextmanager
 
 import numpy as np
@@ -11,6 +13,9 @@ from esp_funk.dsp import Demodulator
 from esp_funk.engine import DemoSource, Engine, EspSource, FileSource, Settings
 from esp_funk.pulse import explain
 from esp_funk.recorder import WavRecorder, open_iq
+
+exact = pytest.mark.skipif(sys.platform == "darwin" and "CI" in os.environ, reason=(
+    "GitHub's Macs let threads wait for up to 60 ms, the simulated board has to answer to the millisecond"))
 
 
 @contextmanager
@@ -84,8 +89,9 @@ def test_manual_gain_is_respected():
     with board(level=1.5) as (f, source), running(source, view="listen", tune=2_400_090_000, center=2_400_080_000,
                                                   gain=70) as e:
         assert wait_for(lambda: e.overload) and e.gain == 70
-        e.update(gain=30)
-        assert wait_for(lambda: "GAIN MANUAL 30" in f.log and not e.overload)
+        e.update(gain=40)                                   # now only the 8 bits of the stream are too few
+        assert wait_for(lambda: "GAIN MANUAL 40" in f.log and e.level > 10 and not e.overload) and e.gain == 40
+        assert [x.split()[5] for x in f.log if x.startswith("IQS 0 64")] == ["4", "1", "4"]
 
 
 def test_live_sound_on_a_c3_hums_with_100_hz(tmp_path):
@@ -140,7 +146,8 @@ def test_overview_follows_width_and_place():
         assert frame(e, lambda x: abs(x.center - 2_412e6 * (1 + 20e-6)) < 2e3)
 
 
-@pytest.mark.parametrize("make,late", [("demo", 0), ("board", 0.55e-3), ("board", 0.8e-3)])
+@pytest.mark.parametrize("make,late", [("demo", 0), pytest.param("board", 0.55e-3, marks=exact),
+                                       pytest.param("board", 0.8e-3, marks=exact)])
 def test_pulse_view_measures_beat_and_reads_identity(tmp_path, make, late):
     """If the pulse begins 0.8 ms after the grid, it does not fit into the picture. Then the app has to shift the window.
 

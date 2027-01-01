@@ -297,6 +297,7 @@ class EspDevice:
         # 8 bits: shift less at low gain, so that the noise stays above 1 LSB
         shift = 0 if bits == 16 else 4 if headroom else max(0, min(4, round(4 - (60 - gain) / 6)))
         self.ceiling = 1.0 if bits == 16 else 127 * 2**shift / 32768    # largest value that can be represented
+        self.narrow = bits == 8 and shift < 4               # headroom would raise it
         answer = self.command(f"IQS 0 {dec} {bits} 6 {shift} 2")
         if not answer.startswith("IQS "):
             raise DeviceError(tr("The stream does not start: {answer}", answer=answer))
