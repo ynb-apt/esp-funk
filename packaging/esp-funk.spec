@@ -34,13 +34,15 @@ a = Analysis(
     excludes=["tkinter", "matplotlib", "PIL", "IPython", "pyqtgraph.opengl", "pyqtgraph.examples", "PySide6.QtQml",
               "PySide6.QtQuick", "PySide6.QtPdf"],
 )
-# Parts of Qt that nobody needs here: the keyboard on the screen, output without a desktop, and players for video files
+# Parts of Qt that nobody needs here: the keyboard on the screen, output without a desktop, the internet, players for videos
 # (Qt's sound output works without them, but needs libva and libva-drm to start at all)
-SPARE = re.compile(r"virtualkeyboard|Qt6?(Qml|Quick|Pdf|EglFS|FFmpeg)|egldeviceintegrations|plugins.multimedia|opengl32sw|lib(va-x11|gbm)\.so"
+SPARE = re.compile(r"virtualkeyboard|Qt6?(Qml|Quick|Pdf|EglFS|FFmpeg)|egldeviceintegrations|plugins.(multimedia|tls|networkinformation)|opengl32sw|lib(va-x11|gbm)\.so"
                    r"|libq(eglfs|linuxfb|minimalegl|vnc|vkkhr|gtk3)|(^|[/\\])(lib)?(av(codec|format|util)|sw(scale|resample))[.-]"
                    r"|lib(gtk|gdk|atk|atspi|cairo|pango|cloudproviders|epoxy|thai|datrie|fribidi)", re.IGNORECASE)
 a.binaries = [b for b in a.binaries if not SPARE.search(b[0])]
 a.datas = [d for d in a.datas if not SPARE.search(d[0])]
+if sys.platform == "darwin":                                # libraries of Homebrew only run on the macOS of this computer
+    a.binaries = [b for b in a.binaries if not b[1].startswith(("/opt/homebrew/", "/usr/local/"))]
 # The translations of Qt's own dialogs are needed in our languages only
 a.datas = [d for d in a.datas if "translations" not in d[0] or re.search(r"qt(base)?_(de|en)\.qm$", d[0])]
 if sys.platform == "linux":                                 # libraries of the system: licenses as Debian and Ubuntu describe them

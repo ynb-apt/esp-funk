@@ -56,8 +56,8 @@ from with `gh attestation verify FILE --repo ynb-apt/esp-funk`.
 
 ## Getting started
 
-1. **Plug in an ESP32 board** with a USB data cable. Anything with Wi-Fi from the [list below](#which-board) works; a
-   development board costs a few dollars.
+1. **Plug in an ESP32 board** with a USB data cable. Any from the [list below](#which-board) will do; a development board
+   costs a few dollars.
 2. **Install the firmware:** the app notices when it is missing and offers to install it. That takes less than a
    minute and [overwrites the program](#firmware-and-backup) that is on the board now.
 3. **Look around:** the panorama starts by itself and lists what it finds. Click a signal to see it up close.

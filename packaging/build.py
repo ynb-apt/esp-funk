@@ -92,6 +92,22 @@ def needed_by(folder):
     return set(re.findall(r"^\s+NEEDED\s+(\S+)", text, re.M)) - {p.name for p in folder.rglob("*")}
 
 
+def mac_problems(app):
+    """Files that are missing in the app or need a newer macOS than we promise."""
+    kinds, wrong, name = (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe"), set(), ""
+    for line in describe(app, ["otool", "-l"], *kinds).splitlines():
+        if line.startswith("/"):
+            name = line.replace(f"{app}/", "")
+        version = re.match(r"\s+minos (\d+)\.(\d+)", line)
+        if version and (int(version[1]), int(version[2])) > MACOS:
+            wrong.add(f"{name} needs macOS {version[1]}.{version[2]}")
+    names = {p.name for p in app.rglob("*")}
+    for used in re.findall(r"^\t(\S+) \(compat", describe(app, ["otool", "-L"], *kinds), re.M):
+        if not used.startswith(("/usr/lib/", "/System/")) and used.rsplit("/", 1)[-1] not in names:
+            wrong.add(f"{used} is missing")
+    return wrong
+
+
 def windows(folder):
     iscc = shutil.which("iscc") or Path(os.environ["ProgramFiles(x86)"]) / "Inno Setup 6" / "ISCC.exe"
     run(iscc, "/Qp", f"/DVersion={VERSION}", ROOT / "packaging" / "windows" / "esp-funk.iss")
@@ -104,11 +120,9 @@ def windows(folder):
 def macos(folder):
     app, stage = folder.parent / "ESP-Funk.app", BUILD / "image"
     run("codesign", "--verify", "--deep", "--strict", app)
-    text = describe(app, ["otool", "-l"], b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
-    newest = max(tuple(map(int, v)) for v in re.findall(r"^\s+minos (\d+)\.(\d+)", text, re.M))
-    print("runs on macOS", ".".join(map(str, newest)), "and newer", flush=True)
-    if newest > MACOS:
-        sys.exit("That is newer than we promise")
+    wrong = mac_problems(app)
+    if wrong:
+        sys.exit("The app would not run everywhere:\n" + "\n".join(sorted(wrong)))
     shutil.rmtree(stage, ignore_errors=True)
     stage.mkdir(parents=True)
     run("ditto", app, stage / "ESP-Funk.app")

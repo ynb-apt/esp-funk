@@ -56,7 +56,7 @@ Alle Pakete entstehen öffentlich mit [GitHub Actions](.github/workflows/release
 
 ## Erste Schritte
 
-1. **ESP32-Board einstecken**, mit einem USB-Datenkabel. Es geht jedes mit WLAN aus der [Liste unten](#welches-board), ein
+1. **ESP32-Board einstecken**, mit einem USB-Datenkabel. Es geht jedes aus der [Liste unten](#welches-board), ein
    Entwicklungsboard kostet wenige Euro.
 2. **Firmware aufspielen:** Die App merkt, wenn sie fehlt, und bietet es an. Das dauert nicht einmal eine Minute und
    [überschreibt das Programm](#firmware-und-sicherung), das jetzt auf dem Board ist.
