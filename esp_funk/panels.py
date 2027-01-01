@@ -1,4 +1,5 @@
 """Pages of the drawer on the right: signals, discover, bookmarks, recordings, settings, help."""
+import re
 from pathlib import Path
 
 from PySide6 import QtCore, QtMultimedia, QtWidgets
@@ -320,7 +321,7 @@ class SettingsPage(Page):
         self.ppm.blockSignals(True)
         self.ppm.setValue(s.ppm)
         self.ppm.blockSignals(False)
-        self.folder.setText(str(w.folder).replace("/", "/\u200b"))    # may wrap at slashes
+        self.folder.setText(re.sub(r"[/\\]|[^/\\]{20}", "\\g<0>\u200b", str(w.folder)))     # may wrap here
         self.audio.blockSignals(True)
         self.audio.clear()
         self.audio.addItem(tr("System default"), "")

@@ -32,7 +32,7 @@ SHA256 = {
 }
 # What every Linux with a desktop has. Anything else must be in the package
 SYSTEM = {"ld-linux-x86-64.so.2", "ld-linux-aarch64.so.1", "libc.so.6", "libdl.so.2", "libm.so.6", "libpthread.so.0",
-          "libresolv.so.2", "librt.so.1", "libEGL.so.1", "libGL.so.1", "libdrm.so.2", "libxcb.so.1",
+          "libresolv.so.2", "librt.so.1", "libutil.so.1", "libEGL.so.1", "libGL.so.1", "libdrm.so.2", "libxcb.so.1",
           "libwayland-client.so.0", "libwayland-cursor.so.0", "libwayland-egl.so.1"}
 
 

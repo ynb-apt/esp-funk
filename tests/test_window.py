@@ -1,6 +1,7 @@
 """Operates the real window without a screen, with practice mode and simulated boards."""
 import os
 import shutil
+from pathlib import PureWindowsPath
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import numpy as np
@@ -394,6 +395,7 @@ def test_every_page_fits_its_width(language, make, until):
     w = make()
     w.connect_demo()
     assert until(lambda: w.ready)
+    w.folder = PureWindowsPath("C:\\Users\\somebody\\Documents\\a folder with a rather long name" + "e" * 60 + "\\ESP-Funk")
     for name, page in w.drawer.pages.items():
         w.drawer.open(name)
         until(lambda: False, 0.05)

@@ -1,4 +1,4 @@
-"""Makes the pictures in docs/ from practice mode: python tools/pictures.py [panorama spectrum listen pulses discover demo social]
+"""Makes the pictures in docs/ from practice mode: python tools/pictures.py [panorama spectrum listen pulses demo social]
 
 Everything they show is artificial. The animation needs ffmpeg.
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-NAMES = ["panorama", "spectrum", "listen", "pulses", "discover", "demo", "social"]
+NAMES = ["panorama", "spectrum", "listen", "pulses", "demo", "social"]
 SIZE = 1200, 740
 wanted = sys.argv[1:] or NAMES
 if len(wanted) > 1:                                         # one process each, because every picture takes up to a minute
@@ -73,8 +73,6 @@ def screenshot():
         w.drawer.open("discover")
     elif name == "pulses":
         w.open_station(station("BURST"))
-    elif name == "discover":
-        w.drawer.open("discover")
     run(34)
     w.toast.hide()
     run(0.1)
