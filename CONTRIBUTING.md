@@ -59,3 +59,5 @@ You can use it yourself: `uv run python tests/fake_esp32.py S3` prints a serial 
 1. Raise `__version__` in `esp_funk/__init__.py` and describe the changes in `CHANGELOG.md`.
 2. Push a tag: `git tag v1.2.3 && git push origin v1.2.3`. GitHub Actions builds the packages, tests each of them and
    publishes the release.
+3. Sometimes GitHub has no free Mac with Apple silicon. It then cancels that job after 15 minutes, and nothing is
+   published. “Re-run failed jobs” on the page of the run repeats only what is missing.
