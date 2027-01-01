@@ -347,8 +347,9 @@ class SpectrumView(QtWidgets.QWidget):
         self.average = frame.mean if self.average is None else self.average + k * (frame.mean - self.average)
         lift = noise_peak(frame.looks)
         if frame.hold is not None:                          # the panorama brings its own peaks and occupancy
-            self.hold = frame.hold - float(np.percentile(frame.hold, 20))
-            self.recent, self.busy = self.hold, frame.busy
+            seen = frame.hold > 0                           # the first sweep fills the picture bit by bit
+            self.hold = np.where(seen, frame.hold - float(np.percentile(frame.hold[seen], 20)) if seen.any() else 0, 0)
+            self.recent, self.busy = np.where(seen, self.hold, np.nan), frame.busy
         else:
             self.hold_looks += max(1, frame.looks)
             now = frame.peak - lift
