@@ -26,10 +26,9 @@ jobs:
       matrix:
         include:
           - { name: Windows, os: windows-2022 }
-          - { name: macOS Apple silicon, os: macos-26 }
-          # Not macos-26-intel: there the system never answers when a window asks for an icon
+          # Packages for macOS and Linux run on systems that are at least as new as the one they were built on
+          - { name: macOS Apple silicon, os: macos-15 }
           - { name: macOS Intel, os: macos-15-intel }
-          # Packages for Linux run on systems that are at least as new as the one they were built on
           - { name: Linux x86-64, os: ubuntu-22.04 }
           - { name: Linux ARM64, os: ubuntu-24.04-arm }
     steps:
@@ -108,10 +107,12 @@ jobs:
             self-test
             build/pyinstaller.log
 
-  macos-15:
-    name: The oldest macOS
+  # GitHub often has no free Mac with the newest system and gives up after 15 minutes, so the release does not wait for it.
+  # There is no such test for Intel: on macos-26-intel the system never answers when a window asks for an icon.
+  macos-26:
+    name: The newest macOS
     needs: build
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -146,7 +147,7 @@ jobs:
 
   release:
     name: Publish
-    needs: [build, macos-15, wheel]
+    needs: [build, wheel]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
     permissions:
