@@ -13,7 +13,10 @@ ESP-Funk is free software under the [GPL-3.0-or-later](LICENSE). It stands on th
 | [Python](https://www.python.org) | included in the ready-made packages | PSF-2.0 |
 | [PyInstaller](https://pyinstaller.org) | starts the ready-made packages | GPL-2.0-or-later with an exception |
 
-The ready-made packages contain these components as separate files, and their license texts in the folder `licenses`. Qt is linked dynamically: its libraries are in the
-folder `PySide6` of the package and can be replaced with your own build.
+The ready-made packages contain these components as separate files, and their license texts in the folder `licenses`. Qt is
+linked dynamically: its libraries are in the folder `PySide6` of the package and can be replaced with your own build.
+
+The packages for Linux also contain libraries of Ubuntu, the system they are built on, for example those of X11, PulseAudio
+and GLib. The folder `licenses/system` describes where each of them comes from and under which license.
 
 ESP-Funk is an independent project. It is not affiliated with Espressif, ESPARGOS or The Qt Company.

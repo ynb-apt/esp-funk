@@ -29,7 +29,7 @@ Rundgang oben ist darin entstanden.
 
 ## Herunterladen
 
-| System | |
+| System | Datei |
 | --- | --- |
 | **Windows** 10, 11 | [**Installer**](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-Windows-Setup.exe) · [ZIP ohne Installation](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-Windows-Portable.zip) |
 | **macOS** ab 14 | [**Apple-Chip**](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-macOS-Apple-Silicon.dmg) · [Intel](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-macOS-Intel.dmg) |

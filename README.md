@@ -29,7 +29,7 @@ was recorded in it.
 
 ## Download
 
-| System | |
+| System | File |
 | --- | --- |
 | **Windows** 10, 11 | [**Installer**](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-Windows-Setup.exe) · [portable zip](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-Windows-Portable.zip) |
 | **macOS** 14 or newer | [**Apple silicon**](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-macOS-Apple-Silicon.dmg) · [Intel](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-macOS-Intel.dmg) |

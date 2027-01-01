@@ -2,6 +2,7 @@
 
 Takes practice mode through all views, saves a picture of each and writes a report. Needs no board.
 """
+import faulthandler
 import os
 import platform
 import subprocess
@@ -34,11 +35,13 @@ def run(app, folder):
     folder = Path(folder).resolve()
     folder.mkdir(parents=True, exist_ok=True)
     report, failed = [], []
+    stuck = open(folder / "stuck.txt", "w")                 # where the program was if it does not get any further
 
     def say(text):
         report.append(text)
         print(text, flush=True)
         (folder / "report.txt").write_text("\n".join(report) + "\n", "utf-8")
+        faulthandler.dump_traceback_later(90, exit=True, file=stuck)
 
     def check(name, condition, timeout=40.0):
         start, ok = time.monotonic(), False
@@ -99,4 +102,7 @@ def run(app, folder):
     if getattr(sys, "frozen", False):
         check("other programs start with a clean environment", lambda: sys._MEIPASS not in str(dict(os.environ)), 1)
     say("everything works" if not failed else f"{len(failed)} checks failed")
+    faulthandler.cancel_dump_traceback_later()
+    stuck.close()
+    (folder / "stuck.txt").unlink()
     return len(failed)

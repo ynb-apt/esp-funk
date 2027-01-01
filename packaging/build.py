@@ -34,6 +34,7 @@ SHA256 = {
 SYSTEM = {"ld-linux-x86-64.so.2", "ld-linux-aarch64.so.1", "libc.so.6", "libdl.so.2", "libm.so.6", "libpthread.so.0",
           "libresolv.so.2", "librt.so.1", "libutil.so.1", "libEGL.so.1", "libGL.so.1", "libdrm.so.2", "libxcb.so.1",
           "libwayland-client.so.0", "libwayland-cursor.so.0", "libwayland-egl.so.1"}
+MACOS = 14, 0                                               # the oldest version, as in esp-funk.spec and the README
 
 
 def run(*command, **kw):
@@ -74,17 +75,21 @@ def program():
     return folder
 
 
-def needed_by(folder):
-    """Libraries that the programs in the folder need, but that are not in it."""
-    names, programs = set(), []
+def describe(folder, tool, *magic):
+    """What a tool says about all programs and libraries in a folder, which are recognized by their first four bytes."""
+    files = []
     for path in folder.rglob("*"):
-        names.add(path.name)
         if path.is_file() and not path.is_symlink():
             with open(path, "rb") as f:
-                if f.read(4) == b"\x7fELF":
-                    programs.append(path)
-    text = subprocess.run(["objdump", "-p", *programs], check=True, capture_output=True, text=True).stdout
-    return set(re.findall(r"^\s+NEEDED\s+(\S+)", text, re.M)) - names
+                if f.read(4) in magic:
+                    files.append(path)
+    return subprocess.run([*tool, *files], check=True, capture_output=True, text=True).stdout
+
+
+def needed_by(folder):
+    """Libraries that the programs in the folder need, but that are not in it."""
+    text = describe(folder, ["objdump", "-p"], b"\x7fELF")
+    return set(re.findall(r"^\s+NEEDED\s+(\S+)", text, re.M)) - {p.name for p in folder.rglob("*")}
 
 
 def windows(folder):
@@ -99,6 +104,11 @@ def windows(folder):
 def macos(folder):
     app, stage = folder.parent / "ESP-Funk.app", BUILD / "image"
     run("codesign", "--verify", "--deep", "--strict", app)
+    text = describe(app, ["otool", "-l"], b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
+    newest = max(tuple(map(int, v)) for v in re.findall(r"^\s+minos (\d+)\.(\d+)", text, re.M))
+    print("runs on macOS", ".".join(map(str, newest)), "and newer", flush=True)
+    if newest > MACOS:
+        sys.exit("That is newer than we promise")
     shutil.rmtree(stage, ignore_errors=True)
     stage.mkdir(parents=True)
     run("ditto", app, stage / "ESP-Funk.app")

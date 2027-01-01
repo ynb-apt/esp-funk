@@ -1,6 +1,8 @@
 # PyInstaller: one folder with everything, and an app bundle on macOS.
 #     python packaging/icons.py build/icons && pyinstaller --noconfirm packaging/esp-funk.spec
+import os
 import re
+import subprocess
 import sys
 import sysconfig
 from importlib.metadata import distributions
@@ -41,6 +43,12 @@ a.binaries = [b for b in a.binaries if not SPARE.search(b[0])]
 a.datas = [d for d in a.datas if not SPARE.search(d[0])]
 # The translations of Qt's own dialogs are needed in our languages only
 a.datas = [d for d in a.datas if "translations" not in d[0] or re.search(r"qt(base)?_(de|en)\.qm$", d[0])]
+if sys.platform == "linux":                                 # libraries of the system: licenses as Debian and Ubuntu describe them
+    names = {"*/" + os.path.basename(os.path.realpath(b[1])) for b in a.binaries if b[1].startswith(("/lib", "/usr/lib"))}
+    found = subprocess.run(["dpkg", "-S", *names], capture_output=True, text=True).stdout
+    for package in sorted({line.split(":")[0] for line in found.splitlines()}):
+        if os.path.exists(f"/usr/share/doc/{package}/copyright"):
+            a.datas.append((f"licenses/system/{package}.txt", f"/usr/share/doc/{package}/copyright", "DATA"))
 pyz = PYZ(a.pure)
 version = None
 if sys.platform == "win32":                                 # what Windows shows under Properties
