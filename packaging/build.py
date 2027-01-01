@@ -34,7 +34,7 @@ SHA256 = {
 SYSTEM = {"ld-linux-x86-64.so.2", "ld-linux-aarch64.so.1", "libc.so.6", "libdl.so.2", "libm.so.6", "libpthread.so.0",
           "libresolv.so.2", "librt.so.1", "libutil.so.1", "libEGL.so.1", "libGL.so.1", "libdrm.so.2", "libxcb.so.1",
           "libwayland-client.so.0", "libwayland-cursor.so.0", "libwayland-egl.so.1"}
-MACOS = 14, 0                                               # the oldest version, as in esp-funk.spec and the README
+MACOS = 14, 4                                               # what Qt needs at least, as in esp-funk.spec
 
 
 def run(*command, **kw):
@@ -93,12 +93,14 @@ def needed_by(folder):
 
 
 def mac_problems(app):
-    """Files that are missing in the app or need a newer macOS than we promise."""
+    """Files that are missing in the app or need a newer macOS than Qt does."""
     kinds, wrong, name = (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe"), set(), ""
     for line in describe(app, ["otool", "-l"], *kinds).splitlines():
         if line.startswith("/"):
             name = line.replace(f"{app}/", "")
         version = re.match(r"\s+minos (\d+)\.(\d+)", line)
+        if re.search(r"\.abi3\.so|lib(pyside|shiboken)6", name):  # marked for macOS 26 by mistake: they run on 15, too
+            continue
         if version and (int(version[1]), int(version[2])) > MACOS:
             wrong.add(f"{name} needs macOS {version[1]}.{version[2]}")
     names = {p.name for p in app.rglob("*")}

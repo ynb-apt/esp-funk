@@ -19,7 +19,7 @@ print(f"""<p align="center"><img src="{picture}" width="720" alt="ESP-Funk"></p>
 | System | File |
 | --- | --- |
 | **Windows** 10, 11 | `ESP-Funk-Windows-Setup.exe`, or `ESP-Funk-Windows-Portable.zip` to run it without installing |
-| **macOS** 14 or newer | `ESP-Funk-macOS-Apple-Silicon.dmg` for M1 and newer, `ESP-Funk-macOS-Intel.dmg` for older Macs |
+| **macOS** 15 or newer | `ESP-Funk-macOS-Apple-Silicon.dmg` for M1 and newer, `ESP-Funk-macOS-Intel.dmg` for older Macs |
 | **Linux** | `ESP-Funk-Linux-x86_64.AppImage`, on a Raspberry Pi `ESP-Funk-Linux-aarch64.AppImage` |
 | **Debian, Ubuntu, Mint** | `esp-funk-amd64.deb`, on a Raspberry Pi `esp-funk-arm64.deb` |
 | **Python** 3.11 or newer | `esp_funk-{version}-py3-none-any.whl` with pipx or uv |

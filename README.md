@@ -32,7 +32,7 @@ was recorded in it.
 | System | File |
 | --- | --- |
 | **Windows** 10, 11 | [**Installer**](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-Windows-Setup.exe) · [portable zip](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-Windows-Portable.zip) |
-| **macOS** 14 or newer | [**Apple silicon**](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-macOS-Apple-Silicon.dmg) · [Intel](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-macOS-Intel.dmg) |
+| **macOS** 15 or newer | [**Apple silicon**](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-macOS-Apple-Silicon.dmg) · [Intel](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-macOS-Intel.dmg) |
 | **Linux** x86-64 | [**AppImage**](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-Linux-x86_64.AppImage) · [.deb](https://github.com/ynb-apt/esp-funk/releases/latest/download/esp-funk-amd64.deb) for Debian 12+, Ubuntu 22.04+, Mint |
 | **Linux** ARM64, e.g. Raspberry Pi | [AppImage](https://github.com/ynb-apt/esp-funk/releases/latest/download/ESP-Funk-Linux-aarch64.AppImage) · [.deb](https://github.com/ynb-apt/esp-funk/releases/latest/download/esp-funk-arm64.deb) for Debian 13+, Ubuntu 24.04+ |
 | **Python** 3.11+ | `pipx install git+https://github.com/ynb-apt/esp-funk` |

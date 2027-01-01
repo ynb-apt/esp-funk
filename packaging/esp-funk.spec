@@ -36,8 +36,9 @@ a = Analysis(
 )
 # Parts of Qt that nobody needs here: the keyboard on the screen, output without a desktop, the internet, players for videos
 # (Qt's sound output works without them, but needs libva and libva-drm to start at all)
-SPARE = re.compile(r"virtualkeyboard|Qt6?(Qml|Quick|Pdf|EglFS|FFmpeg)|egldeviceintegrations|plugins.(multimedia|tls|networkinformation)|opengl32sw|lib(va-x11|gbm)\.so"
-                   r"|libq(eglfs|linuxfb|minimalegl|vnc|vkkhr|gtk3)|(^|[/\\])(lib)?(av(codec|format|util)|sw(scale|resample))[.-]"
+SPARE = re.compile(r"virtualkeyboard|Qt6?(Qml|Quick|Pdf|EglFS|FFmpeg)|egldeviceintegrations|opengl32sw"
+                   r"|plugins.(multimedia|tls|networkinformation)|libq(eglfs|linuxfb|minimalegl|vnc|vkkhr|gtk3)"
+                   r"|(^|[/\\])(lib)?(av(codec|format|util)|sw(scale|resample))[.-]|lib(va-x11|gbm)\.so"
                    r"|lib(gtk|gdk|atk|atspi|cairo|pango|cloudproviders|epoxy|thai|datrie|fribidi)", re.IGNORECASE)
 a.binaries = [b for b in a.binaries if not SPARE.search(b[0])]
 a.datas = [d for d in a.datas if not SPARE.search(d[0])]
@@ -68,5 +69,5 @@ if sys.platform == "darwin":
     app = BUNDLE(folder, name="ESP-Funk.app", icon=str(ICONS / "esp-funk.icns"), version=VERSION,
                  bundle_identifier="io.github.ynb-apt.esp-funk",
                  info_plist={"NSHighResolutionCapable": True, "NSRequiresAquaSystemAppearance": False,
-                             "LSMinimumSystemVersion": "14.0", "LSApplicationCategoryType": "public.app-category.utilities",
+                             "LSMinimumSystemVersion": "14.4", "LSApplicationCategoryType": "public.app-category.utilities",
                              "CFBundleShortVersionString": VERSION})
