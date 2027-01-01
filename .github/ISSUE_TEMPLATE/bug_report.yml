@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! English or German – Deutsch ist auch willkommen.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Please blank out names and identities of other people's devices in screenshots.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be reproduced?
+      placeholder: |
+        1. …
+        2. …
+  - type: input
+    id: version
+    attributes:
+      label: Version and system
+      placeholder: ESP-Funk 1.0.0, Windows 11, installer
+    validations:
+      required: true
+  - type: input
+    id: board
+    attributes:
+      label: Board
+      placeholder: ESP32-C3, or practice mode
+  - type: textarea
+    id: report
+    attributes:
+      label: Report of the self-test
+      description: If the app does not start or looks broken, run `esp-funk --self-test FOLDER` and paste `report.txt` from that folder.
+      render: text

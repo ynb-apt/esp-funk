@@ -1,0 +1,41 @@
+name: Board report
+description: You tried ESP-Funk with a board. Did it work? Two sentences are enough.
+title: "Board: "
+labels: [board]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! This is the most useful thing you can do for this project. English or German – Deutsch ist auch willkommen.
+  - type: dropdown
+    id: chip
+    attributes:
+      label: Chip
+      description: The app shows it at the top right.
+      options: [ESP32, ESP32-S2, ESP32-S3, ESP32-C2, ESP32-C3, ESP32-C5, ESP32-C6, ESP32-C61, ESP32-H2]
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Windows, macOS (Apple silicon), macOS (Intel), Linux x86-64, Linux ARM64]
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What worked?
+      options:
+        - label: Installing the firmware from the app
+        - label: Panorama
+        - label: Spectrum
+        - label: Listen
+        - label: Pulses
+  - type: textarea
+    id: notes
+    attributes:
+      label: What did you notice?
+      description: >-
+        Name of the board if you know it, what you found, what went wrong. Screenshots are welcome. Please blank out the
+        names and identities under “Decoded” first, they may belong to your neighbors.

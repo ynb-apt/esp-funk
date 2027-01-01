@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=ESP-Funk
+GenericName=Radio receiver
+GenericName[de]=Funkempfänger
+Comment=See, hear and record radio signals with an ESP32
+Comment[de]=Funksignale mit einem ESP32 sehen, hören und aufnehmen
+Exec=esp-funk
+Icon=esp-funk
+Terminal=false
+Categories=Network;HamRadio;
+Keywords=SDR;radio;spectrum;waterfall;ESP32;Funk;Spektrum;
+StartupWMClass=esp-funk

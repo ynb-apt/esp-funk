@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.ynb_apt.esp-funk</id>
+  <name>ESP-Funk</name>
+  <summary>See, hear and record radio signals with an ESP32</summary>
+  <summary xml:lang="de">Funksignale mit einem ESP32 sehen, hören und aufnehmen</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.ynb_apt">
+    <name>ynb-apt</name>
+  </developer>
+  <description>
+    <p>
+      ESP-Funk turns a cheap ESP32 board into a radio receiver for 1.85 to 2.8 GHz. It shows cordless phones, Wi-Fi,
+      Bluetooth and cell towers as spectrum and waterfall, makes signals audible, measures pulses and records everything.
+    </p>
+    <p>A practice mode with artificial transmitters works without any hardware.</p>
+    <p xml:lang="de">
+      ESP-Funk macht aus einer günstigen ESP32-Platine einen Funkempfänger für 1,85 bis 2,8 GHz. Es zeigt schnurlose
+      Telefone, WLAN, Bluetooth und Mobilfunk als Spektrum und Wasserfall, macht Signale hörbar, misst Pulse und nimmt
+      alles auf.
+    </p>
+    <p xml:lang="de">Der Übungsmodus mit künstlichen Sendern funktioniert ganz ohne Hardware.</p>
+  </description>
+  <launchable type="desktop-id">esp-funk.desktop</launchable>
+  <icon type="stock">esp-funk</icon>
+  <categories>
+    <category>Network</category>
+    <category>HamRadio</category>
+  </categories>
+  <url type="homepage">https://github.com/ynb-apt/esp-funk</url>
+  <url type="bugtracker">https://github.com/ynb-apt/esp-funk/issues</url>
+  <url type="vcs-browser">https://github.com/ynb-apt/esp-funk</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/ynb-apt/esp-funk/main/docs/screenshots/panorama.png</image>
+      <caption>Panorama: everything between 1.85 and 2.8 GHz</caption>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

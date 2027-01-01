@@ -1,0 +1,6 @@
+# Lets the person who sits at the computer use ESP32 boards, without joining the group "dialout"
+SUBSYSTEM!="tty", GOTO="esp_funk_end"
+ATTRS{idVendor}=="303a|10c4|1a86|0403|067b", TAG+="uaccess"
+# ModemManager would take every new board for a modem and talk to it first
+ATTRS{idVendor}=="303a", ENV{ID_MM_DEVICE_IGNORE}="1", ENV{ID_MM_PORT_IGNORE}="1"
+LABEL="esp_funk_end"
