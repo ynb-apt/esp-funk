@@ -11,7 +11,7 @@ from helpers import DECT, read_wav, wait_for
 from PySide6 import QtCore, QtTest, QtWidgets
 from PySide6.QtCore import Qt
 
-from esp_funk import app, bands, i18n, scene, spectrum
+from esp_funk import app, bands, i18n, look, scene, spectrum
 from esp_funk import window as ui
 from esp_funk.engine import Frame
 
@@ -150,6 +150,14 @@ def test_unfinished_panorama_does_not_take_noise_for_signals(qt):
         v = spectrum.SpectrumView()
         v.add(Frame(2_325e6, 950e6, hold * 0, hold, 0.03, 9, hold, hold * 0 + 0.5, done, 0))
         assert [round(s.center / 1e6) for s in v.signals()] == [1894], done
+
+
+def test_switched_off_button_does_not_glow(make):
+    w = make()
+    w.drawer.open("signals")
+    go = w.drawer.pages["signals"].go
+    assert go.isVisible() and not go.isEnabled()
+    assert go.grab().toImage().pixelColor(8, go.height() // 2).name() != look.AMBER
 
 
 def test_from_panorama_to_a_signal(demo, until):

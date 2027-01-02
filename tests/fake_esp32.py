@@ -1,7 +1,7 @@
 """Simulated ESP32 with ESP-SDR firmware behind a pseudo terminal (protocol 6).
 
 Imitates the quirks of the real firmware: (I, -Q) pairs, LO fs/4 below the center of the band, 5/6 divider below
-2210 MHz, IQS1 and SPC1 frames with CRC32, abort through any byte.
+2210 MHz, IQS1 and SPC1 frames with CRC32, abort through any byte. And those of the board: in spectra it sees itself.
 
     python tests/fake_esp32.py            # prints the name of the port and runs until Ctrl+C
 """
@@ -140,6 +140,14 @@ class FakeEsp32:
             time.sleep(max(0, 4e-3 - late))
         self._send(b"DATA %d %08x 1000\n" % (n, zlib.crc32(data)) + data)
 
+    def _own_lines(self, z, rate, first):
+        """Interference as on a real C3: steady lines at multiples of 12 MHz, in the first look also at those of 40 MHz."""
+        lo, t = self.lo_hz(), np.arange(z.shape[1]) / rate
+        for step, level, looks in (12e6, 5.5e-4, len(z)), (40e6, 1.5e-3, int(first)):
+            for k in range(int(np.ceil((lo - rate / 2) / step)), int((lo + rate / 2) / step) + 1):
+                z[:looks] += level * np.exp(2j * np.pi * (k * step - lo) * t)
+        return z
+
     def _spec(self, ms, stride, units, peak, code, n, stats=0):
         """Spectra from snapshots as on the ESP32-C3: one look per frame, in between the chip computes."""
         rate, every = RATES[code], n * 2.65e-6
@@ -155,7 +163,8 @@ class FakeEsp32:
             t = np.arange(count, int((min(now, ms / 1000) if ms else now) / every) + 1)[:64] * every
             if not len(t):
                 continue
-            z = self.scene.looks(self.lo_hz(), rate, t + start - self.born, n)
+            z = self._own_lines(self.scene.looks(self.lo_hz(), rate, t + start - self.born, n), rate, not count)
+            z = np.clip(z.real, -1, 1) + 1j * np.clip(z.imag, -1, 1)        # overload
             codes = np.clip(np.rint((look_spectra(z) + 84.3) * 2), 0, 255).astype(np.uint8)
             codes = codes[:, (n // 2 - np.arange(n)) % n]   # order and mirroring as in the firmware
             for i, row in enumerate(codes):

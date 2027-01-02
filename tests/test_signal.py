@@ -131,10 +131,10 @@ def test_random_pulses_have_no_period():
     assert not [i for i in range(60) if find_period(np.sort(rng.random(40) * 20_000))]
 
 
-def dect_look(start, rng):
+def dect_look(start, rng, level=0.05):
     """Snapshot from `start` (ms) of a pulse every 10 ms."""
     us = (start * 1000 + np.arange(16380) / 16 - 300) % 10_000
-    return 0.003 * (rng.standard_normal(16380) + 1j * rng.standard_normal(16380)) + 0.05 * (us < 368)
+    return 0.003 * (rng.standard_normal(16380) + 1j * rng.standard_normal(16380)) + level * (us < 368)
 
 
 def test_missing_pulses_reveal_a_period_that_is_too_short(monkeypatch):
@@ -160,18 +160,59 @@ def test_pulse_length_does_not_depend_on_strength(length, snr):
     assert np.median(tr.lengths) == pytest.approx(length, abs=1)
 
 
-def test_late_answers_leave_no_ghosts():
-    """Time stamps as on a real board: ±0.35 ms scatter, drifting crystals, single answers 1 to 3 ms late."""
-    rng, ms = np.random.default_rng(9), 0
-    tr = PulseTracker(16_000_000, 0.0)
+def answers(rng, late_share):
+    """Time stamps as from a real board: ±0.35 ms scatter, drifting crystals, some answers up to 5 ms late.
+
+    Yields the true start of the capture, the PC's time stamp, the shift of the start and how long the answer took, in ms.
+    """
+    ms = 0
     for i in range(300):
         ms += rng.integers(44, 55)
-        late = rng.random() * 0.7 + (rng.choice([1, 2, 3]) if i == 0 or rng.random() < 0.05 else 0)
+        late = rng.random() * 0.7 + (rng.uniform(0.8, 5) if i == 0 or rng.random() < late_share else 0)
         phase = 0.5 * (i // 40 % 2)                         # meanwhile the app shifts the window
-        tr.add(dect_look(ms + phase, rng), (ms * (1 + 60e-6) + phase + late) / 1000, phase, (8 + late + rng.random()) / 1000)
+        yield ms + phase, ms * (1 + 60e-6) + phase + late, phase, 8 + phase + late + rng.random()
+
+
+def test_late_answers_leave_no_ghosts():
+    rng = np.random.default_rng(9)
+    tr = PulseTracker(16_000_000, 0.0)
+    for start, stamp, phase, took in answers(rng, 0.05):
+        tr.add(dect_look(start, rng), stamp / 1000, phase, took / 1000)
     r = tr.analyse()
     assert r["period"] == pytest.approx(10, abs=1e-3) and r["came"] == r["expected"] > 10
     assert (r["level"] > 6).sum() * r["frame"] / 1000 == pytest.approx(0.37, abs=0.03)
+
+
+def test_busy_computer_does_not_mix_up_the_milliseconds():
+    """Every seventh answer comes late. They are sorted out, and the others are in the right place."""
+    wrong = used = 0
+    for seed in range(40):
+        tr, true = PulseTracker(16_000_000, 0.0), {}
+        for start, stamp, phase, took in answers(np.random.default_rng(seed), 0.15):
+            tr.history.append(pulse.Look(stamp - phase, phase, took, None, [], []))
+            true[stamp - phase] = start
+        off = np.array([k - true[look.stamp] for k, look in tr.timed()])
+        wrong += (np.abs(off - np.median(off)) > 0.5).sum()
+        used += len(off)
+    assert wrong < 0.002 * used and used > 0.75 * 40 * 300
+
+
+def test_faint_pulses_are_not_missing_ones():
+    """The strength varies a lot from pulse to pulse. That must not look as if only every second one came."""
+    rng, ms = np.random.default_rng(3), 0
+    tr = PulseTracker(16_000_000, 0.0)
+    for _ in range(300):
+        ms += rng.integers(44, 55)
+        tr.add(dect_look(ms, rng, rng.choice([0.05, 0.0012])), ms / 1000)
+    r = tr.analyse()
+    assert r["period"] == pytest.approx(10, abs=1e-3) and r["came"] >= 0.9 * r["expected"] > 9
+
+
+def test_outliers_do_not_hide_the_period():
+    """Measured on a C3 with a busy PC: the first pulse is in the wrong millisecond, the sixth is a mere blip."""
+    starts = [196.81, 3445.815, 3785.816, 5975.819, 7865.825, 7866.182, 8875.824, 9795.825, 11025.868, 12285.83, 12395.83,
+              12765.831]
+    assert pulse.find_period(starts)[0] == pytest.approx(10, abs=1e-3)
 
 
 def test_a_multiple_of_the_period_is_corrected():
@@ -257,6 +298,19 @@ def test_signals_are_found_and_named():
 def test_own_spurs_and_aliases_are_hidden():
     f, x, busy = spectrum((1879.8, 1880.2, 25, 1), (2130, 2140, 45, 1), (2210, 2220, 15, 1))
     assert [s.name for s in bands.find_signals(f, x, busy)] == ["Cell tower"]
+
+
+def test_aliases_of_bluetooth_are_hidden_wherever_it_was_last_seen():
+    f, x, busy = spectrum((2450, 2451.4, 50, 0.05), (2372, 2373.2, 28, 0.03), (2531, 2532.2, 27, 0.03),
+                          (2510, 2520, 30, 0.6), (1950, 1951, 27, 0.03))    # an upload at 2515, and someone far from all that
+    assert [(s.name, round(s.at / 1e6)) for s in bands.find_signals(f, x, busy)] == [
+        ("Bluetooth or similar", 2451), ("Phone nearby", 2515), ("Phone nearby", 1950)]
+
+
+def test_own_line_within_a_signal_says_nothing_about_how_often_it_transmits():
+    for low in 1882.8, 1883.3:                              # 1884 MHz is a multiple of 12 MHz
+        f, x, busy = spectrum((low, 1884.4, 30, 0.04), (1883.75, 1884.25, 30, 1))
+        assert [(s.name, s.busy) for s in bands.find_signals(f, x, busy)] == [("DECT phone, channel 8", 0.04)]
 
 
 def test_bluetooth_is_one_entry_even_next_to_something_strong():

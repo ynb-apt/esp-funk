@@ -138,6 +138,16 @@ def test_sweep_step_looks_at_the_wanted_place(c3):
     dev.close()
 
 
+def test_very_first_look_is_left_out(c3):
+    """It shows lines of the board's crystal that are gone in all later looks."""
+    dev = EspDevice(c3.port)
+    dev.start_wide(2_300e6, 80_000_000, 60)
+    center, looks = dev.sweep_step(2_290e6, 80_000_000, 512, 30)
+    dev.close()
+    k = round((2_320e6 - center) / 80e6 * 512) + 256
+    assert len(looks) > 10 and looks[:, k - 1:k + 2].max() < np.median(looks) + 14
+
+
 def test_filter_follows_the_width(fake):
     dev = EspDevice(fake.port)
     for rate in (80_000_000, 40_000_000, 16_000_000):

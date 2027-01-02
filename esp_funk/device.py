@@ -117,7 +117,7 @@ class SpecParser:
         self.order = (bins // 2 - np.arange(bins)) % bins
 
     def feed(self, buf):
-        """Takes all complete frames out of the buffer: [(sample index, bytes)]."""
+        """Takes all complete frames out of the buffer: [(sample index, bytes)], without the very first look."""
         out = []
         while True:
             i = buf.find(b"SPC1")
@@ -140,7 +140,9 @@ class SpecParser:
                 del buf[:i + 4]
                 continue
             del buf[:i + self.size]
-            out.append((struct.unpack_from("<Q", blob, 8)[0], blob[28:-4]))
+            number, start = struct.unpack_from("<IQ", blob, 4)
+            if number:                                      # look 0 shows lines of the crystal, multiples of 40 MHz,
+                out.append((start, blob[28:-4]))            # that are gone in all later ones (measured on a C3)
 
     def collect(self, rows):
         if not rows:

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.1 (2027-01-02)
+
+Fixes what only shows up with a real board.
+
+- The panorama now recognizes what does not really exist and keeps it out of the list: lines made by the board itself,
+  from the first second on, aliases of Wi-Fi and Bluetooth 80 MHz away, and what an overloaded receiver makes up. The
+  price: a sweep takes 0.1 s longer, and rare signals within 80 MHz of the Bluetooth band are left out too, unless they
+  come close to its strength.
+- The list now tells from the first sweep on how often a signal transmits. Interference within its channel no longer
+  counts.
+- The pulse view no longer puts single pulses into the wrong millisecond when the computer is busy. Pulses that arrive
+  faintly no longer count as missing, which could double the period shown.
+- Buttons that are switched off also look switched off.
+
 ## 1.0.0 (2027-01-01)
 
 First public release.

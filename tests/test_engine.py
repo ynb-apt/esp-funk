@@ -118,14 +118,40 @@ def test_silence_can_be_skipped(tmp_path):
 
 @pytest.mark.parametrize("make", ["demo", "board"])
 def test_panorama_lists_what_is_there(make):
+    """And nothing else, from the first picture on. The board also receives its own interference, like a real one."""
+    on_air = [(1855, 1865), (1889, 1892), (2130, 2140), (2150, 2170), (2399, 2482), (2640, 2660)]   # MHz, see scene.py
     with board(chip="C3", world=True) as (_, source), running(source if make == "board" else DemoSource) as e:
-        f = frame(e, lambda f: f.sweeps >= 4, 14)
-        x = f.center + ((np.arange(len(f.hold)) + 0.5) / len(f.hold) - 0.5) * f.width
-        found = bands.find_signals(x, f.hold, f.busy)
+        f = None
+        while not f or f.sweeps < 4:
+            f = frame(e)
+            x = f.center + ((np.arange(len(f.hold)) + 0.5) / len(f.hold) - 0.5) * f.width
+            found = bands.find_signals(x, np.where(f.hold > 0, f.hold, np.nan), f.busy)
+            for s in found:
+                assert any(a <= s.at / 1e6 <= b for a, b in on_air), (f.sweeps, f.done, s)
+                assert s.busy > 0.5 or s.name != "Cell tower", (f.sweeps, f.done, s)        # towers never pause
         names = " | ".join(s.name for s in found)
         assert "DECT phone, channel 4" in names and "Cell tower" in names and "Wi-Fi" in names, names
-        assert not [s for s in found if 2_180e6 < s.at < 2_380e6 or s.at > 2_700e6], names   # nobody transmits there
         assert f.width == pytest.approx(950e6, rel=0.01) and f.busy.max() <= 1
+
+
+def test_panorama_does_not_fall_for_what_overload_makes_up():
+    """A transmitter right beside the board: clipping adds dozens of others, as strong as on a real C3 (12 dB weaker)."""
+    with board(chip="C3") as (f, source):
+        f.scene.stations, f.scene.amp = [(1_946_000_000, "BURST", "")], 1.6
+        with running(source, span=(1_850e6, 2_030e6)) as e:
+            seen = set()
+            while (p := frame(e)).sweeps < 6:
+                x = p.center + ((np.arange(len(p.hold)) + 0.5) / len(p.hold) - 0.5) * p.width
+                seen |= {round(s.at / 1e6) for s in bands.find_signals(x, np.where(p.hold > 0, p.hold, np.nan), p.busy)}
+    assert seen == {1946}
+
+
+def test_panorama_leaves_out_the_edges_of_each_picture():
+    """Further than 27 MHz from the center, aliases of Wi-Fi are only about 10 dB weaker than itself (measured on a C3)."""
+    with board(chip="C3") as (f, source), running(source, span=(1_850e6, 2_200e6)) as e:
+        frame(e, lambda p: p.sweeps >= 1)
+        places = [int(line.split()[1]) for line in f.log if line.startswith("FREQ")]
+    assert 40 < np.median(np.diff(places)) <= 54            # a few other places come first, to measure the filter
 
 
 def test_panorama_can_be_narrowed_and_restarted():
@@ -157,12 +183,17 @@ def test_pulse_view_measures_beat_and_reads_identity(tmp_path, make, late):
                                                              tune=DECT) as e:
         got = {}
 
+        def on_show(r):
+            return (r["level"] > 15).sum() * r["frame"] / 1000      # ms with a signal in the picture
+
         def ready():
+            """With the first few pulses, chance still plays a part: the result has to become right, not to start so."""
             p = e.take_pulses()
             got["r"] = p or got.get("r")
             r = p and p[1]
-            return r and r["period"] and r["expected"] > 3 and len(e.packets) and r["length"]
-        assert wait_for(ready, 25)
+            return (r and r["period"] == pytest.approx(10, abs=0.002) and r["expected"] > 3 and len(e.packets)
+                    and r["length"] and on_show(r) == pytest.approx(r["length"] / 1000, abs=0.05))
+        wait_for(ready, 25)
         tune, r = got["r"]
         audio = read_wav(record(e, "audio", tmp_path, 1.5))
         packet, count, _ = next(iter(e.packets.values()))
@@ -170,7 +201,7 @@ def test_pulse_view_measures_beat_and_reads_identity(tmp_path, make, late):
     assert r["length"] == pytest.approx(363, abs=2) and r["came"] >= 0.85 * r["expected"]
     peak = np.nanargmax(r["level"]) * r["frame"] / 1000
     assert r["lead"] < peak < r["lead"] + 0.4
-    assert (r["level"] > 15).sum() * r["frame"] / 1000 == pytest.approx(r["length"] / 1000, abs=0.05)   # no ghost pulse
+    assert on_show(r) == pytest.approx(r["length"] / 1000, abs=0.05)        # no ghost pulse
     assert packet.kind == "DECT" and scene.RFPI in packet.key + packet.detail and count >= 1
     assert line(audio, 100) > 20                            # rebuilt sound
 

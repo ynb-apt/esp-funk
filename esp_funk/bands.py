@@ -9,6 +9,7 @@ from .look import num
 
 F_MIN, F_MAX = 1_846e6, 2_900e6          # the PLL of most chips locks onto any frequency in between
 ADVERTISING = {37: 2_402e6, 38: 2_426e6, 39: 2_480e6}           # Bluetooth channels
+HOPPING = 2_400e6, 2_483.5e6                                    # Bluetooth and Wi-Fi
 TINT = {"tower": "#6ea8ff", "phone": "#4bd0c0", "dect": "#ffb000", "wifi": "#c58bff", "ham": "#7fdc6a",
         "space": "#8c8c8c", "radar": "#ff7a6b", "other": "#8c8c8c"}
 
@@ -244,11 +245,9 @@ def name_signal(low, high):
     return tr(band[3]) if band else tr("Unknown")
 
 
-def _own_noise(mid, width, busy):
+def _own_line(hz):
     """The board itself makes narrow, steady lines at multiples of 40 MHz (crystal) and 12 MHz (USB)."""
-    if width > 0.7e6 or busy is not None and busy < 0.2:
-        return False
-    return any(abs(mid - round(mid / f) * f) < 0.3e6 for f in (40e6, 12e6))
+    return np.min([np.abs(hz - np.round(hz / f) * f) for f in (40e6, 12e6)], axis=0) < 0.3e6
 
 
 def find_signals(freqs, db, busy=None, known=(), threshold=8.0, limit=30):
@@ -261,9 +260,10 @@ def find_signals(freqs, db, busy=None, known=(), threshold=8.0, limit=30):
     if ok.sum() < 20:
         return []
     f, x = np.asarray(freqs)[ok], np.asarray(db)[ok]
-    use = None if busy is None else np.asarray(busy)[ok]
+    use, own = None if busy is None else np.asarray(busy)[ok], _own_line(f)
     df = float(np.median(np.diff(f)))
     x = x - np.percentile(x, 30)
+    hopping = x[(f >= HOPPING[0]) & (f <= HOPPING[1])].max(initial=-np.inf)
     fine = f[-1] - f[0] < 2e6                               # narrow picture: single stations instead of services
     join = 3e3 if fine else 0.4e6
     d = np.diff((x > threshold).astype(int), prepend=0, append=0)
@@ -278,17 +278,25 @@ def find_signals(freqs, db, busy=None, known=(), threshold=8.0, limit=30):
     found, hops = [], []
     for a, b in groups:
         low, high = f[a] - df / 2, f[b - 1] + df / 2
-        peak, share = float(x[a:b].max()), None if use is None else float(use[a:b].max())
+        peak, steady, share = float(x[a:b].max()), True, None
+        if use is not None:                                 # lines of the board do not count for how often a signal transmits
+            steady, rest = use[a:b].max() >= 0.2, use[a:b][~own[a:b]]
+            share = float(np.median(rest if len(rest) else use[a:b]))
         if fine:
             if peak > threshold + 6:
                 found.append(Signal(float(low), float(high), peak, tr("Transmitter"), None,
                                     float(f[a + int(np.argmax(x[a:b]))])))
             continue
         narrow, mid = high - low < 0.5e6, (low + high) / 2
-        if narrow and peak < threshold + 3 or _own_noise(mid, high - low, share):
+        if narrow and peak < threshold + 3 or steady and high - low <= 0.7e6 and _own_line(mid):
             continue
-        twin = [x[(f >= low + d) & (f <= high + d)] for d in (-80e6, 80e6) if band_at(mid + d) != band_at(mid)]
+        aside = [d for d in (-80e6, 80e6) if band_at(mid + d) != band_at(mid)]
+        twin = [x[(f >= low + d) & (f <= high + d)] for d in aside]
         if any(len(t) and t.max() > peak + 6 for t in twin):
+            continue
+        # Bluetooth never stays in one place: its alias can show up before it was seen at the place that belongs to it
+        if share is not None and share < 0.2 and peak < hopping - 6 and any(
+                HOPPING[0] <= mid + d <= HOPPING[1] for d in aside):
             continue
         ours = [k for k in known if low <= k <= high] if high - low < 3e6 else []
         name = tr("Practice transmitter") if ours else name_signal(low, high)

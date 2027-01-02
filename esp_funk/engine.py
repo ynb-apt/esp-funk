@@ -22,6 +22,7 @@ VIEWS = ("panorama", "wide", "listen", "pulse")
 SWEEP_BINS, WIDE_BINS, LIVE_BINS = 512, 1024, 256
 LOUD, SOFT = -13.0, -4.0                                    # total level in dBFS from which it overloads
 GHOST = 10 ** -2.6                                          # mirror images are at least 26 dB weaker
+SPURS = 9.0                                                 # what overload makes up is at least 9 dB weaker
 
 
 class DemoSource:
@@ -112,7 +113,7 @@ class DemoSource:
         time.sleep(0.045)
         ms = int((time.perf_counter() - self.born) * 1000)   # captures begin on a 1 ms grid
         ms += self.phase
-        self.stamp = self.born + ms / 1000
+        self.stamp, self.took = self.born + ms / 1000, self.phase / 1000
         return self._receive(self.scene.looks(self.center, rate, [ms / 1000], 16380))[0]
 
     def close(self):
@@ -482,13 +483,14 @@ class Engine:
         s, src = self.settings, self.source
         rate, (lo, hi) = src.wide_rates[0], s.span
         src.start_wide(lo, rate, self.gain)
-        width = max(10e6, min(0.75 * rate, 0.8 * src.usable) // 10e6 * 10e6)
+        # Not more than 27 of 40 MHz to each side: further out, aliases of Wi-Fi are only about 10 dB weaker than itself
+        width = max(10e6, min(0.68 * rate, 0.8 * src.usable) // 2e6 * 2e6)
         df = rate / SWEEP_BINS
         n = int((hi - lo) / df)
         half = int(width / df / 2)
         gains = {}                                          # gain per step, otherwise one Wi-Fi network dampens everything
         now, line, hold = (np.zeros(n, np.float32) for _ in range(3))
-        total, count, busy = np.zeros(n), np.zeros(n), np.zeros(n)
+        total, count, busy, valid = (np.zeros(n) for _ in range(4))
         floors, sweeps = {}, 0
         while self._same(radio):
             # Every other sweep is shifted by half a step. That way neither the center of the picture nor mirror
@@ -507,24 +509,29 @@ class Engine:
                     continue
                 p = 10 ** (looks / 10)
                 self.gain = gain
-                if self._auto(float(db(p.sum(1).max() / 1.5))):
+                level = db(p.sum(1) / 1.5)
+                if self._auto(float(level.max())):
                     gains[sweeps % 2, i] = self.gain
+                # What overloads the receiver makes signals that do not exist: at that moment only the strongest counts
+                sure = (level <= LOUD)[:, None] | (looks >= looks.max(1, keepdims=True) - SPURS)
                 p = 10 ** ((looks - ref) / 10)
                 p /= self._floor(floors, (sweeps % 2, i, gain), p[:, SWEEP_BINS // 2 - half:SWEEP_BINS // 2 + half])
                 p[:, 1:] = np.where(p[:, 1:] < p[:, :0:-1] * GHOST, 0, p[:, 1:])
                 a = round((center - lo) / df) - half
                 use = np.arange(max(0, a), min(n, a + 2 * half))
-                x = p[:, use - a + SWEEP_BINS // 2 - half]
-                keep = np.abs(use - a - half) > 4           # center of the picture: the device itself interferes there
-                use, x = use[keep], x[:, keep]
+                use = use[np.abs(use - a - half) > 4]       # center of the picture: the device itself interferes there
+                part = use - a + SWEEP_BINS // 2 - half
+                x, sure = p[:, part], sure[:, part]
                 total[use] = 0.7 * total[use] + x.sum(0)
                 count[use] = 0.7 * count[use] + len(x)
-                busy[use] = 0.9 * busy[use] + 0.1 * (x > 6.3).mean(0)
                 now[use] = db(x.max(0))
-                hold[use] = np.maximum(hold[use], now[use])
                 line[use] = db(total[use] / count[use])
+                x = x * sure
+                hold[use] = np.maximum(hold[use], db(x.max(0)))
+                busy[use] = 0.9 * busy[use] + (x > 6.3).sum(0)
+                valid[use] = 0.9 * valid[use] + sure.sum(0)
                 self._push(Frame((lo + hi) / 2, n * df, line.copy(), now.copy(), time.monotonic() - started,
-                                 len(x), hold.copy(), busy.copy(), (i + 1) / steps, sweeps))
+                                 len(x), hold.copy(), busy / np.maximum(valid, 1e-9), (i + 1) / steps, sweeps))
             sweeps += 1
 
     # ---- Spectrum and live sound -----------------------------------------------------------

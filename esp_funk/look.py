@@ -28,6 +28,7 @@ QPushButton:disabled {{ color: #555555; }}
 QPushButton:focus {{ border-color: {AMBER}; }}
 QPushButton[kind="main"] {{ background: {AMBER}; color: {BLACK}; font-weight: 600; }}
 QPushButton[kind="main"]:hover {{ background: #ffc23d; }}
+QPushButton[kind="main"]:disabled {{ background: {RAISED}; color: #555555; }}
 QPushButton[kind="main"]:focus {{ border-color: white; }}
 QPushButton[kind="flat"] {{ background: transparent; }}
 QPushButton[kind="flat"]:hover {{ background: {PRESSED}; }}

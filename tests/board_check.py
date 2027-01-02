@@ -47,9 +47,16 @@ print(w.device_text(), flush=True)
 dect = None
 if "panorama" in parts:
     w.show_view("panorama")
-    start = time.monotonic()
-    until(lambda: w.strip.sweep.text().startswith("12 "), 20)
+    start, early = time.monotonic(), {}
+
+    def scan():
+        early.update({(s.name, round(s.at / 1e6)): (time.monotonic() - start, s) for s in w.found})
+        return w.strip.sweep.text().startswith("12 ")
+    until(scan, 20)
     print(f"panorama: 12 sweeps in {time.monotonic() - start:.1f} s")
+    gone = [(t, s) for t, s in early.values() if not any(s.low - 2e6 < x.high and x.low - 2e6 < s.high for x in w.found)]
+    print("   listed on the way, but not at the end:", ", ".join(
+        f"{s.name} at {s.at / 1e6:.1f} MHz (until {t:.1f} s, {s.peak:.0f} dB)" for t, s in gone) or "nothing")
     for s in w.found:
         print(f"   {s.at / 1e6:8.1f} MHz  {s.peak:4.0f} dB  {(s.high - s.low) / 1e6:5.1f} MHz wide  busy {s.busy:.2f}  {s.name}")
     shot("panorama")

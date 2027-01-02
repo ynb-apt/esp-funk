@@ -17,7 +17,6 @@ from .look import mhz
 CHANNEL = 1_100_000              # evaluated width in Hz
 MIN_PULSE = 30                   # µs
 FRAME_BINS = 1000
-LATE = 1.7                       # ms; if an answer takes this much longer than usual, its time stamp is uncertain
 
 # One snapshot: PC clock in ms (offset already subtracted), offset from the grid in ms, response time in ms,
 # power per µs, starts and ends of the pulses in ms after the beginning
@@ -59,6 +58,15 @@ def _shorten(t, fit):
     return fit
 
 
+def _line(n, s):
+    """Slope and start of the line through most of the points. Single outliers do not tilt it, not even at the edge."""
+    i, j = np.triu_indices(len(n), 1)
+    apart = n[i] != n[j]
+    i, j = i[apart], j[apart]
+    slope = np.median((s[j] - s[i]) / (n[j] - n[i]))
+    return slope, np.median(s - slope * n)
+
+
 def _refine(t, period):
     recent = t[-16:]
     phase = np.angle(np.exp(2j * np.pi * (recent - recent[-1]) / period).mean()) / (2 * np.pi) * period
@@ -71,7 +79,7 @@ def _refine(t, period):
             ok = np.abs(r - np.median(r)) < tolerance * period
             if ok.sum() < 0.7 * len(s) or len(np.unique(n[ok])) < 4:
                 return None
-            period, origin = np.polyfit(n[ok], s[ok], 1)
+            period, origin = _line(n[ok], s[ok])
     # most pulses have to fit really tightly, not just roughly
     n = np.round((s - origin) / period)
     if (np.abs(s - origin - n * period) < 0.005 * period).mean() < 0.7:
@@ -96,7 +104,8 @@ class PulseTracker:
         """Places the looks on the board's clock: list of (start in ms, look).
 
         The PC's time stamps scatter by about ±0.35 ms around a position that drifts slowly with the two
-        crystals. The moving average of the neighbors knows this position; then the rounded millisecond is right.
+        crystals. The moving average of the neighbors knows this position; then the rounded millisecond is right,
+        unless the PC was busy and noticed the answer a whole millisecond late. Such looks are left out.
         """
         if not self.history:
             return []
@@ -104,11 +113,13 @@ class PulseTracker:
         x = stamp - stamp[0]
         turn = np.exp(2j * np.pi * x)
         mean = [ndimage.uniform_filter1d(v, 61, mode="reflect") for v in (turn.real, turn.imag)]
-        k = np.round(x - np.unwrap(np.arctan2(mean[1], mean[0])) / (2 * np.pi))
-        for value in np.unique(phase):
-            same = phase == value
-            took[same] -= np.percentile(took[same], 10)
-        return [(a + look.phase, look) for a, late, look in zip(k, took, self.history) if late < LATE]
+        x = x - np.unwrap(np.arctan2(mean[1], mean[0])) / (2 * np.pi)
+        k = np.round(x)
+        # A capture waits 0 to 1 ms for the grid. Without the scatter, all good answers lie within that millisecond.
+        wait = took - phase - (x - k)
+        s = np.sort(wait)
+        first = s[np.argmax(np.searchsorted(s, s + 1, "right") - np.arange(len(s)))]
+        return [(a + look.phase, look) for a, b, look in zip(k, wait, self.history) if first <= b <= first + 1]
 
     def envelope(self, z):
         t = np.arange(len(z)) / self.rate
@@ -155,13 +166,16 @@ class PulseTracker:
         self.history.append(Look(stamp * 1e3 - phase, phase, took * 1e3, p.astype(np.float32), starts, ends))
 
     def _proof(self, looks, period, origin, need):
-        """Cross-check: how often should a pulse have fallen into the picture, and how often was it there?"""
+        """Cross-check: how often should a pulse have fallen into the picture, and how often was it there?
+
+        At that moment even a weak one counts that would go unnoticed elsewhere: the strength varies a lot.
+        """
         expected = came = 0
         for k, look in looks:
             at = ((origin - k) % period) * 1e3
             if 6 < at < len(look.power) - need - 6:
                 expected += 1
-                came += bool((look.power[int(at):int(at + need)] > 5 * self.noise).sum() >= MIN_PULSE)
+                came += bool(look.power[int(at):int(at + need)].mean() > 2 * self.noise)
         return expected, came
 
     def analyse(self):
